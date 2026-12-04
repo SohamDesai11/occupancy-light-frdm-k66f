@@ -4,7 +4,7 @@ A PIR-based occupancy light controller for the NXP **FRDM-K66F** board, written 
 
 Built for **SEH500 – Microprocessors and Computer Architecture** (Seneca Polytechnic). Supports **UN SDG 7** (Affordable and Clean Energy) and **SDG 13** (Climate Action).
 
-**Authors:** Soham Desai, [add group members]
+**Authors:** Soham Desai, Michael Melles
 
 ---
 
