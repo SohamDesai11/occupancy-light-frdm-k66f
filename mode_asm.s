@@ -54,3 +54,14 @@ force_on:
 force_off:
     mov  r0, #STATE_OFF
     bx   lr
+
+/* void mode_set(uint32_t mode): 0 = AUTO, 1 = ON, 2 = OFF; ignores bad values */
+    .global mode_set
+    .thumb_func
+mode_set:
+    cmp  r0, #3
+    bhs  set_done
+    ldr  r1, =occ_mode
+    str  r0, [r1]
+set_done:
+    bx   lr
