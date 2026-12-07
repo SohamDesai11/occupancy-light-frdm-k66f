@@ -1,3 +1,18 @@
+/*
+ * mode_asm.s  -  AUTO / FORCE ON / FORCE OFF override logic
+ * AI USE DECLARATION: this code was generated with the help of an AI
+ * assistant (Claude, by Anthropic), which also helped us debug it. We built,
+ * ran and tested it on the FRDM-K66F board.
+ *
+ *   AUTO      (0)  the PIR and the state machine control the light (default)
+ *   FORCE ON  (1)  full brightness no matter what the PIR says
+ *   FORCE OFF (2)  light off no matter what the PIR says
+ *
+ * The mode is changed by the SW3 button (mode_next) or by the UART commands
+ * "auto", "on" and "off" (mode_set).
+ */
+
+
     .syntax unified
     .cpu cortex-m4
     .thumb
@@ -5,7 +20,7 @@
     .equ MODE_AUTO,      0
     .equ MODE_ON,        1
     .equ MODE_OFF,       2
-    .equ STATE_OFF,      0
+    .equ STATE_OFF,      0			/* same state numbers as occupancy_asm.s */
     .equ STATE_OCCUPIED, 1
 
     .bss
@@ -14,7 +29,7 @@ occ_mode:   .space 4                 /* 0 = AUTO at startup */
 
     .text
 
-/* uint32_t mode_next(void): AUTO -> ON -> OFF -> AUTO, returns the new mode */
+/* uint32_t mode_next(void): * Cycles AUTO -> ON -> OFF -> AUTO and returns the new mode (SW3 button). */
     .global mode_next
     .thumb_func
 mode_next:
@@ -22,7 +37,7 @@ mode_next:
     ldr  r0, [r1]
     add  r0, r0, #1
     cmp  r0, #3
-    blo  mode_store                  /* still 0..2 */
+    blo  mode_store                  /* unsigned lower than 3: still 0..2 */
     mov  r0, #MODE_AUTO              /* wrap back to AUTO */
 mode_store:
     str  r0, [r1]
@@ -36,8 +51,8 @@ mode_get:
     ldr  r0, [r0]
     bx   lr
 
-/* uint32_t mode_apply(uint32_t state): AUTO keeps the state, ON and OFF
-   replace it so the rest of the program just follows the result */
+ * AUTO returns the state unchanged. ON and OFF replace it with OCCUPIED or OFF.
+ * Called every main-loop pass, right after occ_step(). */
     .global mode_apply
     .thumb_func
 mode_apply:
@@ -47,7 +62,7 @@ mode_apply:
     beq  force_on
     cmp  r1, #MODE_OFF
     beq  force_off
-    bx   lr                          /* AUTO: state unchanged */
+    bx   lr                          /* AUTO: r0 us returned untouched */
 force_on:
     mov  r0, #STATE_OCCUPIED
     bx   lr
@@ -55,12 +70,13 @@ force_off:
     mov  r0, #STATE_OFF
     bx   lr
 
-/* void mode_set(uint32_t mode): 0 = AUTO, 1 = ON, 2 = OFF; ignores bad values */
+ * Sets the mode directly (UART commands): 0 = AUTO, 1 = ON, 2 = OFF.
+ * Values of 3 or more are ignored. */
     .global mode_set
     .thumb_func
 mode_set:
     cmp  r0, #3
-    bhs  set_done
+    bhs  set_done /* unsigned >= 3: invalid, do nothing */
     ldr  r1, =occ_mode
     str  r0, [r1]
 set_done:
