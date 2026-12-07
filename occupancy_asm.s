@@ -1,3 +1,25 @@
+ /*
+ * occupancy_asm.s  -  The occupancy state machine (the core of the project)
+ * AI USE DECLARATION: this code was generated with the help of an AI
+ * assistant (Claude, by Anthropic), which also helped us debug it. We built,
+ * ran and tested it on the FRDM-K66F board.
+ *
+ * States (the same numbers are used in every file of the project):
+ *   0 = OFF       light off, waiting for motion
+ *   1 = OCCUPIED  motion present, light at full brightness
+ *   2 = IDLE      motion stopped, light dimmed, countdown running
+ *
+ * Transitions (checked once per main-loop pass):
+ *   motion (PIR high), any state ........ -> OCCUPIED, countdown reloaded
+ *   no motion, was OCCUPIED ............. -> IDLE, countdown = timeout
+ *   no motion, IDLE, 1 s tick ........... countdown - 1; at 0 -> OFF
+ *   no motion, OFF ...................... stays OFF
+ *
+ * Functions: occ_init, occ_step, occ_get_count, occ_set_timeout,
+ *            occ_get_timeout, occ_apply
+ */
+
+
     .syntax unified
     .cpu cortex-m4
     .thumb
@@ -6,8 +28,8 @@
     .equ STATE_OCCUPIED, 1
     .equ STATE_IDLE,     2
     .equ IDLE_TIMEOUT,   10          /* default seconds before the light turns off */
-    .equ DUTY_FULL,      1000
-    .equ DUTY_IDLE,      100
+    .equ DUTY_FULL,      1000			/* PWM duty for OCCUPIED (MOD is 999, so 1000 = always on) */
+    .equ DUTY_IDLE,      100			/* PWM duty for IDLE = about 10% brightness.
 
     .bss
     .align 2
@@ -72,11 +94,12 @@ not_occupied:
     mov  r4, #STATE_OFF              /* timed out */
 
 step_done:
-    str  r4, [r2]
-    mov  r0, r4
+    str  r4, [r2]					/*Save the new state*/
+    mov  r0, r4						/*Return It*/
     pop  {r4, pc}
 
 /* uint32_t occ_get_count(void): seconds left in the idle countdown */
+* Seconds left in the idle countdown (used by the UART output). */
     .global occ_get_count
     .thumb_func
 occ_get_count:
@@ -84,17 +107,19 @@ occ_get_count:
     ldr  r0, [r0]
     bx   lr
 
-/* uint32_t occ_set_timeout(uint32_t seconds): clamp to 1..255, store it,
-   and return the value actually stored */
+/* uint32_t occ_set_timeout(uint32_t seconds)
+ * Clamps the value to 1..255, stores it, and returns the value actually
+ * stored. A new timeout only applies to the NEXT countdown: a countdown that
+ * is already running keeps its old reload value. */
     .global occ_set_timeout
     .thumb_func
 occ_set_timeout:
     cmp  r0, #1
-    bhs  to_check_hi
+    bhs  to_check_hi				/* unsigned >= 1: fine*/
     mov  r0, #1                      /* too small: use 1 */
 to_check_hi:
     cmp  r0, #255
-    bls  to_store
+    bls  to_store					/* unsigned <= 255: fine */
     mov  r0, #255                    /* too large: use 255 */
 to_store:
     ldr  r1, =occ_timeout
@@ -109,7 +134,10 @@ occ_get_timeout:
     ldr  r0, [r0]
     bx   lr
 
-/* void occ_apply(uint32_t state): set LED brightness and RGB color */
+/* void occ_apply(uint32_t state)
+ * Makes the outputs match the state: PWM duty for the external LED and the
+ * colour of the onboard RGB LED. Calls pwm_set_duty and rgb_set (bl), so lr
+ * is saved; r4 keeps the state because r0-r3 are overwritten by those calls. */
     .global occ_apply
     .thumb_func
 occ_apply:
@@ -127,7 +155,7 @@ apply_full:
 apply_dim:
     mov  r0, #DUTY_IDLE              /* IDLE: dimmed */
 apply_set:
-    bl   pwm_set_duty
+    bl   pwm_set_duty				/* r0 = duty */
     mov  r0, r4
-    bl   rgb_set
+    bl   rgb_set					/* r0 = state but only updates when it changed */
     pop  {r4, pc}
