@@ -1,11 +1,36 @@
+/*
+ * pir_irq_asm.s  -  PIR edge interrupt (PTC12) with a latency timestamp
+ * AI USE DECLARATION: this code was generated with the help of an AI
+ * assistant (Claude, by Anthropic), which also helped us debug it. We built,
+ * ran and tested it on the FRDM-K66F board.
+ *
+ * PTC12 is configured to interrupt on BOTH edges. The handler runs every time
+ * the PIR output changes, so the main loop no longer has to poll the pin.
+ *
+ * What the handler does:
+ *   1. reads the PIT channel 1 stopwatch immediately (for the latency number)
+ *   2. clears the pin's interrupt flag
+ *   3. reads the pin and stores the new level in pir_level
+ *   4. ignores the interrupt if the level did not really change (a glitch)
+ *   5. counts the real edge; on a RISING edge, saves the timestamp and sets
+ *      the pending flag so the main loop can measure edge-to-LED latency
+ *
+ * Interrupt rules used here: on entry the hardware already pushes r0-r3, r12,
+ * lr, pc and xpsr, so a handler that only uses r0-r3 needs no push/pop and can
+ * return with a plain "bx lr". The handler's name must be exactly
+ * PORTC_IRQHandler because that is the symbol in the vector table.
+ */
+
+
+
     .syntax unified
     .cpu cortex-m4
     .thumb
 
-    .equ PORTC_PCR12,  0x4004B030
-    .equ PORTC_ISFR,   0x4004B0A0
-    .equ GPIOC_PDIR,   0x400FF090
-    .equ PIT_CVAL1,    0x40037114    /* PIT channel 1 current value (stopwatch) */
+	.equ PORTC_PCR12,  0x4004B030    /* PTC12 pin control (mux and interrupt mode) */
+    .equ PORTC_ISFR,   0x4004B0A0    /* PORTC interrupt status flags (write 1 to clear a flag) */
+    .equ GPIOC_PDIR,   0x400FF090    /* GPIOC input register */
+    .equ PIT_CVAL1,    0x40037114    /* PIT channel 1 current value (the stopwatch, counts DOWN) */
 
     .bss
     .align 2
@@ -17,7 +42,9 @@ pir_pending: .space 4                /* 1 = rising edge not yet measured */
     .text
 
 /* void pir_irq_init(void): PTC12 as GPIO with an interrupt on either edge.
-   Call before enabling PORTC_IRQn in the NVIC. */
+* PTC12 as GPIO with an interrupt on either edge. The C code calls this
+ * BEFORE enabling PORTC_IRQn in the NVIC, so no interrupt can arrive while the
+ * variables are still being set up. */
     .global pir_irq_init
     .thumb_func
 pir_irq_init:
@@ -42,25 +69,26 @@ pir_irq_init:
     str  r0, [r1]
     bx   lr
 
-/* void PORTC_IRQHandler(void): PIR edge. Timestamp first, then clear the flag,
-   read the pin, and count/timestamp only real level changes. */
+ * Runs on every PTC12 edge. The timestamp is taken first, so the latency
+ * measurement starts as close to the real edge as possible. */
     .global PORTC_IRQHandler
     .thumb_func
 PORTC_IRQHandler:
     ldr  r3, =PIT_CVAL1
-    ldr  r3, [r3]                    /* stopwatch right at the interrupt */
+    ldr  r3, [r3]                    /* r3 = stopwatch value right at the interrupt */
 
     ldr  r0, =PORTC_ISFR
     mov  r1, #(1 << 12)
     str  r1, [r0]                    /* clear the PTC12 interrupt flag */
-    dsb
+    dsb								/* make sure the clear finished before we return,
+                                        otherwise the interrupt can fire a second time */
 
     ldr  r0, =GPIOC_PDIR
     ldr  r0, [r0]
-    ubfx r0, r0, #12, #1             /* PIR level now */
+    ubfx r0, r0, #12, #1             /* r0 = PIR level now */
     ldr  r1, =pir_level
-    ldr  r2, [r1]                    /* previous level */
-    str  r0, [r1]
+    ldr  r2, [r1]                    /* r2 = previous level */
+    str  r0, [r1]					/* store the new level for the main loop */
     cmp  r0, r2
     beq  irq_done                    /* same level: glitch, ignore */
 
@@ -74,12 +102,12 @@ PORTC_IRQHandler:
     ldr  r1, =pir_stamp              /* rising edge: save the timestamp */
     str  r3, [r1]
     mov  r2, #1
-    ldr  r1, =pir_pending
+    ldr  r1, =pir_pending			/* tell the main loop to measure it */
     str  r2, [r1]
 irq_done:
     bx   lr
 
-/* uint32_t pir_level_get(void): latest PIR level from the interrupt */
+/* latest PIR level from the interrupt */
     .global pir_level_get
     .thumb_func
 pir_level_get:
@@ -87,7 +115,7 @@ pir_level_get:
     ldr  r0, [r0]
     bx   lr
 
-/* uint32_t pir_edges_get(void): real PIR edges counted since startup */
+/* real PIR edges counted since startup */
     .global pir_edges_get
     .thumb_func
 pir_edges_get:
@@ -95,7 +123,7 @@ pir_edges_get:
     ldr  r0, [r0]
     bx   lr
 
-/* uint32_t pir_pending_get(void): 1 if a rising edge is waiting to be measured */
+/* 1 if a rising edge is waiting to be measured */
     .global pir_pending_get
     .thumb_func
 pir_pending_get:
@@ -104,7 +132,7 @@ pir_pending_get:
     bx   lr
 
 /* uint32_t pir_stamp_take(void): returns the stopwatch value at the last rising
-   edge and clears the pending flag */
+   edge and clears the pending flag so each edge is measured once */
     .global pir_stamp_take
     .thumb_func
 pir_stamp_take:
