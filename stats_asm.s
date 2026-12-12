@@ -1,8 +1,11 @@
  /*
  * stats_asm.s  -  Time-in-state counters and the "energy saved" calculation
- * AI USE DECLARATION: this code was generated with the help of an AI
- * assistant (Claude, by Anthropic), which also helped us debug it. We built,
- * ran and tested it on the FRDM-K66F board.
+ * GenAI Declaration - stats_asm.s
+ * - Claude (Anthropic) was used to generate all code in this file
+ *   (entire file), including the energy-saved calculation and the
+ *   PIR-edge-to-LED latency measurement.
+ * - Our group ran the measurement tests on the FRDM-K66F board.
+ *
  *
  * The main loop calls stats_tick(state) once per second (AUTO mode only), so
  * stats_data holds how many seconds the system spent in each state.
