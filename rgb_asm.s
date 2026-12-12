@@ -1,8 +1,10 @@
  /*
- * rgb_asm.s  -  Onboard RGB LED shows the current state
- * AI USE DECLARATION: this code was generated with the help of an AI
- * assistant (Claude, by Anthropic), which also helped us debug it. We built,
- * ran and tested it on the FRDM-K66F board.
+ * GenAI Declaration - rgb_asm.s
+ * - Claude (Anthropic) was used to generate all code in this file
+ *   (entire file), including the onboard RGB LED routines
+ *   (PTC9 red, PTE6 green, PTA11 blue) that show the system state.
+ * - Our group tested and debugged this code on the FRDM-K66F board.
+ *
  *
  *   OCCUPIED = green     IDLE = blue     OFF = red
  *
