@@ -3,9 +3,13 @@
  *                       (NXP FRDM-K66F, SEH500 Microprocessors)
  *
  *
- * AI USE DECLARATION: this code was generated with the help of an AI
- * assistant (Claude, by Anthropic), which also helped us debug it. We built,
- * ran and tested it on the FRDM-K66F board.
+ * GenAI Declaration - occupancy_light.c
+ * - Claude (Anthropic) was used to generate all code in this file
+ *   (entire file), including the main loop and the UART command
+ *   parser (help, status, auto, on, off, timeout <1-255>).
+ * - Claude was used to help fix build and integration errors in
+ *   MCUXpresso.
+ * - Our group tested and debugged this code on the FRDM-K66F board.
  *
  * What it does: a PIR sensor on PTC12 detects motion. The light on PTD0 is at
  * full brightness while someone is there (OCCUPIED), dims when the motion stops
