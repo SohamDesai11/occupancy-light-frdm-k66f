@@ -1,8 +1,12 @@
 /*
  * pir_irq_asm.s  -  PIR edge interrupt (PTC12) with a latency timestamp
- * AI USE DECLARATION: this code was generated with the help of an AI
- * assistant (Claude, by Anthropic), which also helped us debug it. We built,
- * ran and tested it on the FRDM-K66F board.
+ * GenAI Declaration - pir_irq_asm.s
+ * - Claude (Anthropic) was used to generate all code in this file
+ *   (entire file), including the PTC12 edge-interrupt setup, NVIC
+ *   enable, and the PORTC_IRQHandler in assembly.
+ * - Claude was used to explain the interrupt flow from PORTC to NVIC.
+ * - Our group tested and debugged this code on the FRDM-K66F board.
+ *
  *
  * PTC12 is configured to interrupt on BOTH edges. The handler runs every time
  * the PIR output changes, so the main loop no longer has to poll the pin.
