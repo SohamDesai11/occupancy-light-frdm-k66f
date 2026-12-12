@@ -1,9 +1,13 @@
 /*
 * gpio_asm.s - Pin Setup for the PIR input and the external LED
 *
-* AI USE DECLARATION: this code was generated with the help of an AI
-* assistant (Claude, by Anthropic), which also helped us debug it. We built,
-* ran and tested it on the FRDM-K66F board.
+* GenAI Declaration - gpio_asm.s
+* - Claude (Anthropic) was used to generate all code in this file
+*   (entire file), including the port clock enable and the GPIO
+*   setup for PTC12 (PIR input) and PTD0 (LED output).
+* - Claude was used to explain the K66F registers used in this file.
+* - Our group wired the hardware, tested and debugged this code on
+*   the FRDM-K66F board.
 *
 *  Pins : PTC12 = PIR OUT (input) PTD0 = external LED (Output)
 *
