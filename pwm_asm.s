@@ -1,8 +1,16 @@
     /*
  * pwm_asm.s  -  PWM dimming of the external LED on PTD0 (FTM3 channel 0)
- * AI USE DECLARATION: this code was generated with the help of an AI
- * assistant (Claude, by Anthropic), which also helped us debug it. We built,
- * ran and tested it on the FRDM-K66F board.
+ *
+ *
+ * GenAI Declaration - pwm_asm.s
+ * - Claude (Anthropic) was used to generate all code in this file
+ *   (entire file), including the FTM3 channel 0 PWM setup on PTD0
+ *   and the full/dim/off brightness routines.
+ * - Claude was used to explain how the FTM registers set duty cycle.
+ * - Our group tested and debugged this code on the FRDM-K66F board.
+ *
+ *
+ *
  *
  * How the brightness works: the LED is switched on and off about 940 times
  * per second. The fraction of each period that it is ON (the duty) sets the
