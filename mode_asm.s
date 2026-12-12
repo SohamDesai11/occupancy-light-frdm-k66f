@@ -1,8 +1,12 @@
 /*
  * mode_asm.s  -  AUTO / FORCE ON / FORCE OFF override logic
- * AI USE DECLARATION: this code was generated with the help of an AI
- * assistant (Claude, by Anthropic), which also helped us debug it. We built,
- * ran and tested it on the FRDM-K66F board.
+ * GenAI Declaration - mode_asm.s
+ * - Claude (Anthropic) was used to generate all code in this file
+ *   (entire file), including the SW3 button override that switches
+ *   between AUTO, FORCE ON and FORCE OFF modes.
+ * - Our group tested and debugged this code on the FRDM-K66F board.
+ *
+ *
  *
  *   AUTO      (0)  the PIR and the state machine control the light (default)
  *   FORCE ON  (1)  full brightness no matter what the PIR says
