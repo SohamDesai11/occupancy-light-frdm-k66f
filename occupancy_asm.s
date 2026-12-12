@@ -1,8 +1,12 @@
  /*
  * occupancy_asm.s  -  The occupancy state machine (the core of the project)
- * AI USE DECLARATION: this code was generated with the help of an AI
- * assistant (Claude, by Anthropic), which also helped us debug it. We built,
- * ran and tested it on the FRDM-K66F board.
+ * GenAI Declaration - occupancy_asm.s
+ * - Claude (Anthropic) was used to generate all code in this file
+ *   (entire file), including the OCCUPIED / IDLE / OFF idle-timeout
+ *   state machine and the 1 s PIT timer setup.
+ * - Claude was used to help debug the PIR retrigger issue.
+ * - Our group tested and debugged this code on the FRDM-K66F board.
+ *
  *
  * States (the same numbers are used in every file of the project):
  *   0 = OFF       light off, waiting for motion
